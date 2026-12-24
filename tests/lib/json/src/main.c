@@ -2377,6 +2377,56 @@ ZTEST(lib_json_test, test_json_mixed_arr_parse)
 	zassert_str_equal(arr.status_buf, "ok", NULL);
 }
 
+struct test_encoded_elem {
+	char *raw;
+	int32_t num;
+	size_t count;
+};
+
+static const struct json_mixed_arr_descr test_encoded_first_descr[] = {
+	JSON_MIXED_ARR_DESCR_PRIM(struct test_encoded_elem, raw, JSON_TOK_ENCODED_OBJ, count),
+	JSON_MIXED_ARR_DESCR_PRIM(struct test_encoded_elem, num, JSON_TOK_NUMBER, count),
+};
+
+static const struct json_mixed_arr_descr test_encoded_last_descr[] = {
+	JSON_MIXED_ARR_DESCR_PRIM(struct test_encoded_elem, num, JSON_TOK_NUMBER, count),
+	JSON_MIXED_ARR_DESCR_PRIM(struct test_encoded_elem, raw, JSON_TOK_ENCODED_OBJ, count),
+};
+
+ZTEST(lib_json_test, test_json_mixed_arr_parse_encoded_obj)
+{
+	char obj_first[] = "[{\"a\":1},42]";
+	char arr_first[] = "[[1,[2]] , 42]";
+	char obj_last[] = "[42,{\"a\":1}]";
+	char extra_elem[] = "[42,{\"a\":1},7]";
+	struct test_encoded_elem val = {0};
+	int ret;
+
+	ret = json_mixed_arr_parse(obj_first, strlen(obj_first), test_encoded_first_descr,
+				   ARRAY_SIZE(test_encoded_first_descr), &val);
+	zassert_equal(ret, 2, "Element after an object not parsed (%d)", ret);
+	zexpect_str_equal(val.raw, "{\"a\":1}");
+	zexpect_equal(val.num, 42);
+
+	val = (struct test_encoded_elem){0};
+	ret = json_mixed_arr_parse(arr_first, strlen(arr_first), test_encoded_first_descr,
+				   ARRAY_SIZE(test_encoded_first_descr), &val);
+	zassert_equal(ret, 2, "Element after an array not parsed (%d)", ret);
+	zexpect_str_equal(val.raw, "[1,[2]]");
+	zexpect_equal(val.num, 42);
+
+	val = (struct test_encoded_elem){0};
+	ret = json_mixed_arr_parse(obj_last, strlen(obj_last), test_encoded_last_descr,
+				   ARRAY_SIZE(test_encoded_last_descr), &val);
+	zassert_equal(ret, 2, "Trailing object not parsed (%d)", ret);
+	zexpect_str_equal(val.raw, "{\"a\":1}");
+	zexpect_equal(val.num, 42);
+
+	ret = json_mixed_arr_parse(extra_elem, strlen(extra_elem), test_encoded_last_descr,
+				   ARRAY_SIZE(test_encoded_last_descr), &val);
+	zexpect_equal(ret, -ENOSPC, "Element without a descriptor ignored (%d)", ret);
+}
+
 ZTEST(lib_json_test, test_json_mixed_arr_encode)
 {
 	char buf[256];

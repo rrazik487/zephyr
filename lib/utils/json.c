@@ -2030,6 +2030,15 @@ static int extract_raw_json_data(struct json_obj *obj, struct json_token *value,
 	}
 
 	char *end_pos = obj->lex.pos;
+	struct json_token delim;
+
+	/* The NUL can overwrite the delimiter that follows the value, so read
+	 * the delimiter first and leave it pending in the lexer.
+	 */
+	if (lexer_next(&obj->lex, &delim)) {
+		obj->lex.tok = delim;
+	}
+
 	*end_pos = '\0';
 	*field_ptr = start_pos;
 
