@@ -320,7 +320,7 @@ zephyr_uhc0: &usb1_uhc {
 	pinctrl-names = "default";
 };
 
-&flexcomm2_lpuart2 {
+arduino_serial: &flexcomm2_lpuart2 {
 	current-speed = <115200>;
 	pinctrl-0 = <&pinmux_flexcomm2_lpuart>;
 	pinctrl-names = "default";
@@ -349,7 +349,7 @@ arduino_spi: &flexcomm3_lpspi3 {
 	pinctrl-names = "default";
 };
 
-&flexcomm5_lpi2c5 {
+arduino_i2c: &flexcomm5_lpi2c5 {
 	pinctrl-0 = <&pinmux_flexcomm5_lpi2c>;
 	pinctrl-names = "default";
 	clock-frequency = <I2C_BITRATE_STANDARD>;
