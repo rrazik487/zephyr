@@ -7,6 +7,6 @@ zephyr_include_directories(
   ${ZEPHYR_BASE}/tests/subsys/settings/zms/src
 )
 
-target_sources(app PRIVATE settings_test_zms.c)
+target_sources(app PRIVATE settings_test_interrupted.c settings_test_zms.c)
 
 add_subdirectory(../../src settings_test_bindir)

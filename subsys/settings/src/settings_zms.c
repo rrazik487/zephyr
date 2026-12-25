@@ -498,18 +498,23 @@ no_hash_collision:
 
 	/* write the name if required */
 	if (write_name) {
-		/* First let's update the linked list */
-#ifdef CONFIG_SETTINGS_ZMS_NO_LL_DELETE
-		/* verify that the ll_node doesn't exist otherwise do not update it */
+		/* The node can already be in the linked list without a name, when a reset
+		 * interrupted a previous save or delete. Do not add it again, this would
+		 * break the list. The node is in the list if the previous one points to it.
+		 */
 		rc = zms_read(&cf->cf_zms, ZMS_LL_NODE_FROM_NAME_ID(name_hash), &settings_element,
 			      sizeof(struct settings_hash_linked_list));
 		if (rc >= 0) {
+			rc = zms_read(&cf->cf_zms, settings_element.previous_hash,
+				      &settings_element, sizeof(struct settings_hash_linked_list));
+		}
+		if (rc >= 0 && settings_element.next_hash == ZMS_LL_NODE_FROM_NAME_ID(name_hash)) {
 			goto no_ll_update;
-		} else if (rc != -ENOENT) {
+		} else if (rc < 0 && rc != -ENOENT) {
 			return rc;
 		}
-		/* else the LL node doesn't exist let's update it */
-#endif /* CONFIG_SETTINGS_ZMS_NO_LL_DELETE */
+
+		/* First let's update the linked list */
 		/* write linked list structure element */
 		settings_element.next_hash = 0;
 		/* Verify first that the linked list last element is not broken.
@@ -545,9 +550,7 @@ no_hash_collision:
 			cf->ll_cache_next = cf->ll_cache_next + 1;
 		}
 #endif
-#ifdef CONFIG_SETTINGS_ZMS_NO_LL_DELETE
 no_ll_update:
-#endif /* CONFIG_SETTINGS_ZMS_NO_LL_DELETE */
 		/* Now let's write the name */
 		rc = zms_write(&cf->cf_zms, name_hash, name, name_len);
 		if (rc < 0) {
